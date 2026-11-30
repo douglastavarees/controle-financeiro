@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finance Hub</title>
 <style>
-:root{color-scheme:dark;--bg:#050b1f;--c:#0a1736;--t:#eaf1ff;--m:#9fb2d9;--b:#24509f;--p:#2f7bff;--g:#2be3a0;--r:#ff6b6b;--y:#ffc94d;--glow:0 0 14px rgba(47,123,255,.35)}
+:root{color-scheme:dark;--bg:#16295f;--c:#213c7d;--t:#f2f6ff;--m:#c3d1f2;--b:#4f7fdc;--p:#2f7bff;--g:#2be3a0;--r:#ff6b6b;--y:#ffc94d;--glow:0 0 14px rgba(47,123,255,.35)}
 *{box-sizing:border-box}body{padding-bottom:34px;margin:0;font:14px system-ui,Arial,sans-serif;background:var(--bg);color:var(--t)}
 nav{display:flex;gap:4px;overflow-x:auto;background:var(--c);border-bottom:1px solid var(--b);padding:8px;position:sticky;top:0;z-index:5}
 nav button{white-space:nowrap}nav .on{background:var(--p);color:#fff;border-color:var(--p)}
@@ -12,7 +12,7 @@ button{cursor:pointer}button.p{background:var(--p);color:#fff;border-color:var(-
 .k{color:var(--m);font-size:12px}.v{font-size:20px;font-weight:600;margin-top:2px}
 .pos{color:var(--g)}.neg{color:var(--r)}
 table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;border-bottom:1px solid var(--b);text-align:left}th{color:var(--m);font-weight:500;font-size:12px}
-td.n,th.n{text-align:right;white-space:nowrap}tr.bad td{background:rgba(200,53,47,.08)}.w{overflow-x:auto}
+td.n,th.n{text-align:right;white-space:nowrap}tr.bad td{background:rgba(255,80,80,.32)}tr.bad td:first-child{box-shadow:inset 4px 0 0 #ff6b6b}.w{overflow-x:auto}
 .bar{height:8px;border-radius:4px;background:var(--p);min-width:1px}.bar.o{background:var(--r)}
 .al{padding:8px 10px;border-left:3px solid var(--y);background:var(--bg);margin:6px 0;border-radius:4px}.al.e{border-color:var(--r)}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px;z-index:9}
@@ -55,15 +55,15 @@ button,input,select,textarea{border-radius:10px}
 #modal .box{border:1.5px solid var(--b)}
 @media print{:root{--bg:#fff;--c:#fff;--t:#000;--m:#444;--b:#ccc;--p:#1f4fd8;--g:#12805c;--r:#c8352f;--y:#b7791f}body{background:#fff}}
 /* botões e filtros destacados */
-select,input,textarea,.quick-field input,.quick-field select,.quick-field textarea{background:#030818;border:1.5px solid #3a6fd0;color:#fff}
+select,input,textarea,.quick-field input,.quick-field select,.quick-field textarea{background:#0e1c45;border:1.5px solid #3a6fd0;color:#fff}
 select:focus,input:focus,textarea:focus{outline:none;border-color:#7db0ff}
 input::placeholder{color:#6f84b3}
 .row label,.f label,.quick-field{color:#8fb8ff;font-weight:600}
 main button:not(.p):not(.s),#modal button:not(.p):not(.s){background:#1d4290;border:1px solid #5b8fe8;color:#fff;font-weight:700}
-button.s{font-weight:700;background:#1a2a55;border:1px solid #4a6fb5;color:#dbe7ff}
+button.s{font-weight:700;background:#2c4a94;border:1px solid #6d93e6;color:#eef3ff}
 button.s[onclick^="tg("],button.s[onclick^="payF("],button.s[onclick^="advF("],button.s[onclick^="gQuit("]{background:#18a877;border-color:#18a877;color:#02150e}
 button.s[onclick^="openForm("],button.s[onclick^="openCard("]{background:#2f7bff;border-color:#2f7bff;color:#fff}
-button.s[onclick^="rm("],button.s[onclick^="gDel("],button.s[onclick^="delCard("]{background:#3a1220;border-color:#ff6b6b;color:#ffa3a3}
+button.s[onclick^="rm("],button.s[onclick^="gDel("],button.s[onclick^="delCard("]{background:#4a1626;border-color:#ff7b7b;color:#ffb3b3}
 button.s[onclick^="gCanc("]{background:#3a2c0a;border-color:#ffc94d;color:#ffd980}
 </style></head><body><nav id="nav"></nav><main id="app"></main><div id="modal"></div>
 <div id="auth" style="display:none;position:fixed;inset:0;z-index:99;background:var(--bg);align-items:center;justify-content:center;padding:16px"><div class="card" style="width:100%;max-width:360px"><h2>Finance Hub</h2><div class="k" style="margin-bottom:10px">Entre para acessar seus dados em qualquer aparelho.</div><input id="ae" type="email" placeholder="E-mail" autocomplete="username" style="width:100%;margin-bottom:8px"><input id="ap" type="password" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password" style="width:100%;margin-bottom:10px" onkeydown="if(event.key==='Enter')doAuth('in')"><div class="row"><button class="p" onclick="doAuth('in')">Entrar</button><button onclick="doAuth('up')">Criar conta</button></div><div id="am" class="k neg" style="margin-top:8px"></div></div></div>
@@ -162,8 +162,6 @@ function vPainel0(){const rows=proj(13,PMonth+'-01'),c=rows[0],T0=T();let h='';
   h+=`<div class="row"><input type="month" value="${PMonth}" onchange="PMonth=this.value;render()"></div>`;
   h+=`<div class="grid">${kp('Saldo atual (baixas)',R(atual()),cl(atual()))}${kp('Entradas do mês',R(c.inn))}${kp('Saídas do mês',R(c.out))}${kp('Saldo previsto fim do mês',R(c.fim),cl(c.fim))}</div><div class="k" style="margin:-4px 0 10px">Entradas e saídas mostram só a sua parte. A casa entra como uma despesa única por mês (dia 5), sem despesas da Bianca nem a metade dela. Repasses aparecem nos dois lados.</div>`;
   h+='<div class="card"><h2>Alertas</h2>'+alerts(rows)+'</div>';
-  const mx=Math.max(1,...rows.slice(0,6).flatMap(r=>[r.inn,r.out]));
-  h+='<div class="card"><h2>Entradas e saídas (6 meses)</h2>'+colChart(rows.slice(0,6))+'</div>';
   const cats={};c.ev.filter(o=>efh(o)<0).forEach(o=>cats[o.it.cat]=(cats[o.it.cat]||0)-efh(o));const ce=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
   h+='<div class="card"><h2>Gastos por categoria no mês</h2>'+(ce.length?ce.map(([k,v])=>`<div class="k">${esc(k)}: ${R(v)}</div><div class="bar o" style="width:${v*100/ce[0][1]}%;margin-bottom:8px"></div>`).join(''):'<span class="k">Nenhuma despesa.</span>')+'</div>';
   h+=avgCard('p');
