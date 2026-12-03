@@ -114,7 +114,7 @@ const atual=()=>S.open.bal+events(addM(MS(),24)).filter(o=>o.done).reduce((s,o)=
 const st=o=>o.done?(o.it.kind==='in'?'Recebido':'Pago'):o.dt<T()?'Atrasado':'Previsto';
 const cl=v=>v<0?'neg':'pos';
 /* views */
-const NAV=[0,5,1,2,3,4,6,7];
+const NAV=[0,5,1,3,4,6,7];
 function go(i){tab=i;render()}
 function render(){fixOpen();$('#nav').innerHTML=TABS.map((t,i)=>({t,i})).filter(x=>NAV.includes(x.i)).sort((x,y)=>NAV.indexOf(x.i)-NAV.indexOf(y.i)).map(({t,i})=>`<button class="${i==tab?'on':''}" onclick="go(${i})">${t}</button>`).join('');
   $('#app').innerHTML=(tab<4&&tab!=2?QA():'')+[vPainel,vLanc,vParc,vCasa,vCart,vDia,vPlano,vAj][tab]()}
@@ -514,10 +514,12 @@ function casaCard(m){const calc=casaSums(m+'-01')[m]||0,day=pad(casaDay()),cp0=(
 function casaPay(m){const calc=casaSums(m+'-01')[m]||0,base=m+'-'+pad(casaDay()),cp0=(S.casaPaid||{})[m],cp=cp0||(cp0===undefined&&casaAllDone(m+'-01')[m]?{d:base,amt:calc}:null),d0=cp?cp.d:(base<=T()?base:T());
  modal(`<h2>Acerto da casa – ${ML(m)}</h2><div class="k" style="margin-bottom:10px">Sua parte calculada: <b>${R(calc)}</b> (conforme o percentual configurado em cada despesa).</div>`
  +`<div class="quick-field big"><label>Valor do acerto registrado (R$)</label><input id="cpv" inputmode="numeric" oninput="mask(this)" value="${((cp?cp.amt:calc)/100).toFixed(2).replace('.',',')}"></div>`
- +`<div class="quick-field"><label>Data do acerto</label><input id="cpd" type="date" value="${d0}"></div><div class="k" style="margin-top:6px">Este registro organiza o acerto da casa; não cria uma segunda saída no saldo. Para atualizar o saldo realizado, dê baixa nas despesas originais.</div>`
+ +`<div class="quick-field"><label>Data do acerto</label><input id="cpd" type="date" value="${d0}"></div><div class="k" style="margin-top:6px">${cp?'':`Ao salvar, as <b>${casaElig(m).length}</b> despesa(s) da casa deste mês que você paga serão marcadas como pagas (despesas no cartão ficam de fora: são pagas pela fatura). `}Não cria uma segunda saída no saldo.</div>`
  +`<div class="quick-actions">${cp?`<button type="button" onclick="casaUnpay('${m}')">Desfazer pagamento</button>`:'<button type="button" onclick="closeM()">Cancelar</button>'}<button type="button" class="p" onclick="svCasaPay('${m}')">Salvar</button></div>`)}
-function svCasaPay(m){const amt=toC($('#cpv').value),d=$('#cpd').value;if(!(amt>=0)||!d)return alert('Informe o valor e a data do pagamento.');S.casaPaid=S.casaPaid||{};S.casaPaid[m]={d,amt};closeM();save()}
-function casaUnpay(m){S.casaPaid=S.casaPaid||{};S.casaPaid[m]=false;closeM();save()}
+function svCasaPay(m){const amt=toC($('#cpv').value),d=$('#cpd').value;if(!(amt>=0)||!d)return alert('Informe o valor e a data do pagamento.');S.casaPaid=S.casaPaid||{};const prev=S.casaPaid[m],ids=casaMark(m).concat(prev&&prev.ids||[]);S.casaPaid[m]={d,amt,ids};closeM();save()}
+function casaUnpay(m){S.casaPaid=S.casaPaid||{};const p=S.casaPaid[m];((p&&p.ids)||[]).forEach(([id,dt])=>{const i=S.items.find(x=>x.id===id);if(i&&i.done)delete i.done[dt]});S.casaPaid[m]=false;closeM();save()}
+function casaElig(m){const end=addD(addM(m+'-01',1),-1);return S.items.filter(i=>i.kind==='out'&&i.scope==='casa'&&!i.card).flatMap(i=>occ(i,end)).filter(o=>o.dt>=S.open.date&&o.dt.slice(0,7)===m&&!o.done&&!notMine(o))}
+function casaMark(m){const l=casaElig(m);l.forEach(o=>{o.it.done=o.it.done||{};o.it.done[o.dt]=true});return l.map(o=>[o.it.id,o.dt])}
 
 logBase();
 render();
