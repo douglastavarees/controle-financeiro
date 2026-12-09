@@ -57,7 +57,7 @@ button.s[onclick^="gCanc("]{background:transparent;border-color:var(--y);color:v
 <div id="sync" onclick="retrySync()" style="position:fixed;right:10px;bottom:8px;font-size:11px;color:var(--m);background:var(--c);border:1px solid var(--b);border-radius:10px;padding:2px 8px;opacity:.92;cursor:pointer"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-const KEY='financehub_v2',TABS=['Painel','Lançamentos','Parceladas','Casa','Cartões','Saldo diário','Planejamento','Ajustes'];
+const KEY='financehub_v2',TABS=['Painel','Lançamentos','Parceladas','Casa','Cartões','Saldo diário','Planejamento','Ajustes','Tarefas'];
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
 const pad=n=>String(n).padStart(2,'0'),fmt=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d),pd=s=>s.split('-').map(Number);
 const T=()=>{const d=new Date();return fmt(d.getFullYear(),d.getMonth()+1,d.getDate())};
@@ -69,8 +69,8 @@ const ML=k=>MN[+k.slice(5,7)-1]+'/'+k.slice(2,4);
 const toC=s=>{s=String(s).trim().replace(/[R$\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return Math.round(parseFloat(s)*100)||0};
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const mk=o=>Object.assign({id:uid(),kind:'out',desc:'',amt:0,date:T(),cat:'Outros',own:'Douglas',scope:'pessoal',pct:100,card:'',rec:'',end:'',done:{},skip:{},ov:{}},o);
-const def=()=>({open:{date:T(),bal:0},items:[],cards:[],cats:['Salário','Renda extra','Reembolso','Fixa','Variável','Cartão','Empréstimo','Casa','Combustível','Alimentação','Assinatura','Outros'],lastBackup:'',casaPaid:{}});
-function normalizeState(d){const b=def(),x=Object.assign(b,d&&typeof d==='object'?d:{});x.open=Object.assign({},b.open,x.open||{});x.items=(Array.isArray(x.items)?x.items:[]).filter(i=>i&&typeof i==='object').map(i=>({...mk(),...i,id:i.id||uid(),done:i.done&&typeof i.done==='object'?i.done:{},skip:i.skip&&typeof i.skip==='object'?i.skip:{},ov:i.ov&&typeof i.ov==='object'?i.ov:{},rdone:i.rdone&&typeof i.rdone==='object'?i.rdone:{},rdate:i.rdate&&typeof i.rdate==='object'?i.rdate:{},rdata:i.rdata&&typeof i.rdata==='object'?i.rdata:{},pct:Number.isFinite(+i.pct)?Math.max(0,Math.min(100,+i.pct)):100}));if(!x.repV){const old=i=>i.kind==='out'&&i.own!=='Douglas'&&i.scope!=='casa'&&/^(CARTAO\s+)?DOUGLAS(?:\s|$)/.test((i.cred||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase().replace(/\s+/g,' '));x.items.forEach(i=>{if(old(i))i.repasse=true});x.repV=1}const gc={};x.items.forEach(i=>{if(i.grp)gc[i.grp]=(gc[i.grp]||0)+1});x.items.forEach(i=>{if(i.grp&&gc[i.grp]===1&&i.n===1&&i.k===1){delete i.grp;delete i.k;delete i.n}});x.cards=Array.isArray(x.cards)?x.cards:[];x.cats=Array.isArray(x.cats)&&x.cats.length?x.cats:b.cats;x.casaPaid=x.casaPaid&&typeof x.casaPaid==='object'?x.casaPaid:{};return x}
+const def=()=>({open:{date:T(),bal:0},items:[],cards:[],cats:['Salário','Renda extra','Reembolso','Fixa','Variável','Cartão','Empréstimo','Casa','Combustível','Alimentação','Assinatura','Outros'],lastBackup:'',casaPaid:{},tasks:[]});
+function normalizeState(d){const b=def(),x=Object.assign(b,d&&typeof d==='object'?d:{});x.open=Object.assign({},b.open,x.open||{});x.items=(Array.isArray(x.items)?x.items:[]).filter(i=>i&&typeof i==='object').map(i=>({...mk(),...i,id:i.id||uid(),done:i.done&&typeof i.done==='object'?i.done:{},skip:i.skip&&typeof i.skip==='object'?i.skip:{},ov:i.ov&&typeof i.ov==='object'?i.ov:{},rdone:i.rdone&&typeof i.rdone==='object'?i.rdone:{},rdate:i.rdate&&typeof i.rdate==='object'?i.rdate:{},rdata:i.rdata&&typeof i.rdata==='object'?i.rdata:{},pct:Number.isFinite(+i.pct)?Math.max(0,Math.min(100,+i.pct)):100}));if(!x.repV){const old=i=>i.kind==='out'&&i.own!=='Douglas'&&i.scope!=='casa'&&/^(CARTAO\s+)?DOUGLAS(?:\s|$)/.test((i.cred||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase().replace(/\s+/g,' '));x.items.forEach(i=>{if(old(i))i.repasse=true});x.repV=1}const gc={};x.items.forEach(i=>{if(i.grp)gc[i.grp]=(gc[i.grp]||0)+1});x.items.forEach(i=>{if(i.grp&&gc[i.grp]===1&&i.n===1&&i.k===1){delete i.grp;delete i.k;delete i.n}});x.cards=Array.isArray(x.cards)?x.cards:[];x.cats=Array.isArray(x.cats)&&x.cats.length?x.cats:b.cats;x.casaPaid=x.casaPaid&&typeof x.casaPaid==='object'?x.casaPaid:{};const dv=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:'';x.tasks=Array.isArray(x.tasks)?x.tasks.filter(t=>t&&typeof t.text==='string'&&t.text.trim()).map(t=>({id:String(t.id||uid()),text:t.text,date:dv(t.date),done:!!t.done,doneAt:dv(t.doneAt)})):[];return x}
 
 function parseState(raw){
   if(!raw || typeof raw !== 'string') return null;
@@ -118,10 +118,26 @@ const atual=()=>S.open.bal+events(addM(MS(),24)).filter(o=>o.done).reduce((s,o)=
 const st=o=>o.done?(o.it.kind==='in'?'Recebido':'Pago'):o.dt<T()?'Atrasado':'Previsto';
 const cl=v=>v<0?'neg':'pos';
 /* views */
-const NAV=[0,5,1,3,4,6,7];
+const NAV=[0,5,1,3,4,6,8,7];
 function go(i){tab=i;render()}
+/* tarefas */
+function tkSort(a,b){const x=a.date||'9999-99-99',y=b.date||'9999-99-99';return x<y?-1:x>y?1:0}
+function vTarefas(){const hoje=T(),ts=S.tasks||[],pend=ts.filter(t=>!t.done).sort(tkSort),feitas=ts.filter(t=>t.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
+ const st=t=>t.done||!t.date?'':t.date<hoje?'<span style="color:var(--r)">Atrasada</span>':t.date===hoje?'<span style="color:var(--y)">Hoje</span>':'';
+ const row=t=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--b)"><input type="checkbox" ${t.done?'checked':''} onchange="tkTog('${t.id}')" style="width:22px;height:22px;padding:0;margin:1px 0 0;flex:0 0 auto"><div style="flex:1;min-width:0"><div onclick="tkEdit('${t.id}')" style="cursor:pointer;word-break:break-word;${t.done?'text-decoration:line-through;color:var(--m)':''}">${esc(t.text)}</div>${t.done?(t.doneAt?`<div class="k">Concluída em ${D(t.doneAt)}</div>`:''):`<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><input type="date" value="${t.date}" onchange="tkDate('${t.id}',this.value)" style="padding:4px 8px;font-size:13px"><span class="k">${st(t)}</span></div>`}</div><button class="s" onclick="tkDel('${t.id}')">excluir</button></div>`;
+ let h=`<h2>Tarefas</h2><div class="card"><div class="row"><input id="tkt" placeholder="O que preciso fazer?" onkeydown="if(event.key==='Enter')tkAdd()" style="flex:1"><input id="tkd" type="date" title="Prazo (opcional)"><button class="p" onclick="tkAdd()">Adicionar</button></div></div>`;
+ h+=`<div class="card"><div class="k">${pend.length} pendente(s)${pend.filter(t=>t.date&&t.date<hoje).length?` · <span style="color:var(--r)">${pend.filter(t=>t.date&&t.date<hoje).length} atrasada(s)</span>`:''}</div>${pend.length?pend.map(row).join(''):'<div class="k" style="padding:10px 0">Nenhuma tarefa pendente.</div>'}</div>`;
+ if(feitas.length)h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:0"><div class="k">${feitas.length} concluída(s)</div><button class="s" onclick="tkClear()">Limpar concluídas</button></div>${feitas.map(row).join('')}</div>`;
+ return h}
+function tkAdd(){const t=($('#tkt').value||'').trim();if(!t)return;S.tasks=S.tasks||[];S.tasks.push({id:uid(),text:t,date:$('#tkd').value||'',done:false,doneAt:''});save()}
+function tkTog(id){const t=(S.tasks||[]).find(x=>x.id===id);if(!t)return;t.done=!t.done;t.doneAt=t.done?T():'';save()}
+function tkEdit(id){const t=(S.tasks||[]).find(x=>x.id===id);if(!t)return;const v=prompt('Editar tarefa:',t.text);if(v===null)return;const s=v.trim();if(!s)return;t.text=s;save()}
+function tkDate(id,v){const t=(S.tasks||[]).find(x=>x.id===id);if(!t)return;t.date=v||'';save()}
+function tkDel(id){if(!confirm('Excluir esta tarefa?'))return;S.tasks=(S.tasks||[]).filter(x=>x.id!==id);save()}
+function tkClear(){const n=(S.tasks||[]).filter(t=>t.done).length;if(!n||!confirm('Remover '+n+' tarefa(s) concluída(s)?'))return;S.tasks=S.tasks.filter(t=>!t.done);save()}
+
 function render(){fixOpen();$('#nav').innerHTML=TABS.map((t,i)=>({t,i})).filter(x=>NAV.includes(x.i)).sort((x,y)=>NAV.indexOf(x.i)-NAV.indexOf(y.i)).map(({t,i})=>`<button class="${i==tab?'on':''}" onclick="go(${i})">${t}</button>`).join('');
-  $('#app').innerHTML=(tab<4&&tab!=2?QA():'')+[vPainel,vLanc,vParc,vCasa,vCart,vDia,vPlano,vAj][tab]()}
+  $('#app').innerHTML=(tab<4&&tab!=2?QA():'')+[vPainel,vLanc,vParc,vCasa,vCart,vDia,vPlano,vAj,vTarefas][tab]()}
 function vPainel0(){const rows=proj(13,PMonth+'-01'),c=rows[0];let h='';
   const kp=(k,v,x='')=>`<div class="card" style="margin:0"><div class="k">${k}</div><div class="v ${x}">${v}</div></div>`;
   h+=`<div class="row"><input type="month" value="${PMonth}" onchange="PMonth=this.value;render()"></div>`;
