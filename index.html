@@ -121,10 +121,12 @@ const cl=v=>v<0?'neg':'pos';
 const NAV=[0,5,1,3,4,6,8,7];
 function go(i){tab=i;render()}
 /* tarefas */
+let TKP=null;
+function tkPick(id){TKP=id;render();try{const e=document.getElementById('tkp'+id);if(e&&e.showPicker)e.showPicker()}catch(x){}}
 function tkSort(a,b){const x=a.date||'9999-99-99',y=b.date||'9999-99-99';return x<y?-1:x>y?1:0}
 function vTarefas(){const hoje=T(),ts=S.tasks||[],pend=ts.filter(t=>!t.done).sort(tkSort),feitas=ts.filter(t=>t.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
  const st=t=>t.done||!t.date?'':t.date<hoje?'<span style="color:var(--r)">Atrasada</span>':t.date===hoje?'<span style="color:var(--y)">Hoje</span>':'';
- const row=t=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--b)"><input type="checkbox" ${t.done?'checked':''} onchange="tkTog('${t.id}')" style="width:22px;height:22px;padding:0;margin:1px 0 0;flex:0 0 auto"><div style="flex:1;min-width:0"><div onclick="tkEdit('${t.id}')" style="cursor:pointer;word-break:break-word;${t.done?'text-decoration:line-through;color:var(--m)':''}">${esc(t.text)}</div>${t.done?(t.doneAt?`<div class="k">Concluída em ${D(t.doneAt)}</div>`:''):`<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><input type="date" value="${t.date}" onchange="tkDate('${t.id}',this.value)" style="padding:4px 8px;font-size:13px"><span class="k">${st(t)}</span></div>`}</div><button class="s" onclick="tkDel('${t.id}')">excluir</button></div>`;
+ const row=t=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--b)"><input type="checkbox" ${t.done?'checked':''} onchange="tkTog('${t.id}')" style="width:22px;height:22px;padding:0;margin:1px 0 0;flex:0 0 auto"><div style="flex:1;min-width:0"><div onclick="tkEdit('${t.id}')" style="cursor:pointer;word-break:break-word;${t.done?'text-decoration:line-through;color:var(--m)':''}">${esc(t.text)}</div>${t.done?(t.doneAt?`<div class="k">Concluída em ${D(t.doneAt)}</div>`:''):(t.date||TKP===t.id)?`<div style="display:flex;gap:8px;align-items:center;margin-top:4px"><input id="tkp${t.id}" type="date" value="${t.date}" onchange="tkDate('${t.id}',this.value)" style="padding:4px 8px;font-size:13px"><span class="k">${st(t)}</span></div>`:`<button class="s" style="margin-top:4px" onclick="tkPick('${t.id}')">+ prazo</button>`}</div><button class="s" onclick="tkDel('${t.id}')">excluir</button></div>`;
  let h=`<h2>Tarefas</h2><div class="card"><div class="row"><input id="tkt" placeholder="O que preciso fazer?" onkeydown="if(event.key==='Enter')tkAdd()" style="flex:1"><input id="tkd" type="date" title="Prazo (opcional)"><button class="p" onclick="tkAdd()">Adicionar</button></div></div>`;
  h+=`<div class="card"><div class="k">${pend.length} pendente(s)${pend.filter(t=>t.date&&t.date<hoje).length?` · <span style="color:var(--r)">${pend.filter(t=>t.date&&t.date<hoje).length} atrasada(s)</span>`:''}</div>${pend.length?pend.map(row).join(''):'<div class="k" style="padding:10px 0">Nenhuma tarefa pendente.</div>'}</div>`;
  if(feitas.length)h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:0"><div class="k">${feitas.length} concluída(s)</div><button class="s" onclick="tkClear()">Limpar concluídas</button></div>${feitas.map(row).join('')}</div>`;
@@ -132,7 +134,7 @@ function vTarefas(){const hoje=T(),ts=S.tasks||[],pend=ts.filter(t=>!t.done).sor
 function tkAdd(){const t=($('#tkt').value||'').trim();if(!t)return;S.tasks=S.tasks||[];S.tasks.push({id:uid(),text:t,date:$('#tkd').value||'',done:false,doneAt:''});save()}
 function tkTog(id){const t=(S.tasks||[]).find(x=>x.id===id);if(!t)return;t.done=!t.done;t.doneAt=t.done?T():'';save()}
 function tkEdit(id){const t=(S.tasks||[]).find(x=>x.id===id);if(!t)return;const v=prompt('Editar tarefa:',t.text);if(v===null)return;const s=v.trim();if(!s)return;t.text=s;save()}
-function tkDate(id,v){const t=(S.tasks||[]).find(x=>x.id===id);if(!t)return;t.date=v||'';save()}
+function tkDate(id,v){const t=(S.tasks||[]).find(x=>x.id===id);if(!t)return;t.date=v||'';TKP=null;save()}
 function tkDel(id){if(!confirm('Excluir esta tarefa?'))return;S.tasks=(S.tasks||[]).filter(x=>x.id!==id);save()}
 function tkClear(){const n=(S.tasks||[]).filter(t=>t.done).length;if(!n||!confirm('Remover '+n+' tarefa(s) concluída(s)?'))return;S.tasks=S.tasks.filter(t=>!t.done);save()}
 
